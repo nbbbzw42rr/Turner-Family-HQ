@@ -1,3 +1,4 @@
+import { handleHub } from "./hub-api.js";
 import { handleSos } from "./sos-api.js";
 
 const corsHeaders = {
@@ -280,6 +281,10 @@ export default {
 
       if (!user) {
         return json({ error: "Please log in" }, 401);
+      }
+
+      if (path.startsWith("/api/hub/")) {
+        return await handleHub(request, env, user, path, await body(request), json);
       }
 
       // SOS button and Dad's alerts
