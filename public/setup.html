@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TURNER HQ setup</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<main class="shell"><div class="login-card">
+  <h1>Set up TURNER HQ</h1>
+  <p>Do this once to create the Dad account.</p>
+  <form id="f">
+    <label>Setup key<input name="setupKey" type="password" required></label>
+    <label>Family name<input name="householdName" value="The Turner Family" required></label>
+    <label>Dad's name<input name="dadName" value="Dad" required></label>
+    <label>Dad's username<input name="username" autocapitalize="none" required></label>
+    <label>Dad's password (12+ characters)<input name="password" type="password" minlength="12" required></label>
+    <button class="primary">Create account</button>
+    <p id="m" role="status"></p>
+  </form>
+  <a href="./">Go to login</a>
+</div></main>
+<script>
+document.querySelector("#f").onsubmit = async e => {
+  e.preventDefault();
+  const m = document.querySelector("#m");
+  m.textContent = "Creating…";
+  try {
+    const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+    const d = await r.json();
+    m.textContent = d.message || [d.error, d.detail].filter(Boolean).join(": ");
+  } catch (err) { m.textContent = err.message; }
+};
+</script>
+</body>
+</html>
