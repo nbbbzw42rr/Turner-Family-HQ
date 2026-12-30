@@ -32,10 +32,10 @@ export async function handleHub(request, env, user, path, b, json) {
   }
 
   if (route === "feed") {
-    const posts = await all("SELECT i.*, u.display_name AS name FROM hub_items i JOIN users u ON u.id = i.user_id WHERE i.household_id = ? AND i.chat_id IS NULL ORDER BY i.created_at DESC LIMIT 30", h);
+    const posts = await all("SELECT i.*, u.display_name AS name, u.photo_key AS avatar FROM hub_items i JOIN users u ON u.id = i.user_id WHERE i.household_id = ? AND i.chat_id IS NULL ORDER BY i.created_at DESC LIMIT 30", h);
     for (const p of posts) {
-      p.reactions = await all("SELECT user_id, emoji FROM hub_reactions WHERE item_id = ?", p.id);
-      p.comments = await all("SELECT c.text, u.display_name AS name FROM hub_comments c JOIN users u ON u.id = c.user_id WHERE c.item_id = ? ORDER BY c.created_at", p.id);
+      p.reactions = await all("SELECT r.user_id, r.emoji, u.display_name AS name, u.photo_key AS avatar FROM hub_reactions r JOIN users u ON u.id = r.user_id WHERE r.item_id = ?", p.id);
+      p.comments = await all("SELECT c.text, u.display_name AS name, u.photo_key AS avatar FROM hub_comments c JOIN users u ON u.id = c.user_id WHERE c.item_id = ? ORDER BY c.created_at", p.id);
     }
     return json({ posts, me: user.id, dad: user.role === "dad" });
   }
@@ -80,7 +80,7 @@ export async function handleHub(request, env, user, path, b, json) {
   if (route === "messages") {
     const chat = url.searchParams.get("chat");
     if (!await inChat(chat)) return missing();
-    const messages = await all("SELECT i.*, u.display_name AS name FROM hub_items i JOIN users u ON u.id = i.user_id WHERE i.chat_id = ? ORDER BY i.created_at DESC LIMIT 100", chat);
+    const messages = await all("SELECT i.*, u.display_name AS name, u.photo_key AS avatar FROM hub_items i JOIN users u ON u.id = i.user_id WHERE i.chat_id = ? ORDER BY i.created_at DESC LIMIT 100", chat);
     return json({ messages: messages.reverse(), me: user.id });
   }
   if (route === "message") return await inChat(b.chat) ? addItem(b.chat) : missing();
