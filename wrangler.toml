@@ -1,4 +1,3 @@
-
 name = "turner-hq"
 main = "worker.js"
 compatibility_date = "2026-12-29"
@@ -11,7 +10,7 @@ run_worker_first = true
 [[d1_databases]]
 binding = "DB"
 database_name = "turner-hq-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "cadbb6d7-abf5-4d98-ae34-2fe1761210ff"
 
 [[r2_buckets]]
 binding = "PHOTOS"
