@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#183246">
+  <title>TURNER HQ — Family Chore Challenge</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-icon">🏡</span><div><strong>TURNER HQ</strong><small>THE CHORE CHALLENGE</small></div></div>
+      <button id="logout" class="quiet hidden">Log out</button>
+    </header>
+    <section id="login-view" class="login-card">
+      <div class="hero-icon">✨</div>
+      <h1>Teamwork makes a happy home.</h1>
+      <p>Log in to see what's on today's family list.</p>
+      <form id="login-form">
+        <label>Username<input name="username" autocomplete="username" required placeholder="Your username"></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your password"></label>
+        <button class="primary" type="submit">Let's go!</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </section>
+    <section id="app-view" class="hidden">
+      <div class="welcome">
+        <div><p class="eyebrow" id="household-name">OUR FAMILY</p><h1 id="welcome-title">Hello!</h1><p id="welcome-subtitle">Ready to earn some stars?</p></div>
+        <div class="avatar" id="my-avatar">⭐</div>
+      </div>
+      <div id="sos-alerts"></div>
+      <a class="sos-link" style="display:block;text-align:center;margin-bottom:12px" href="hub.html">💬 Open Family Hub</a>
+      <div class="stats">
+        <article><strong id="my-points">0</strong><span>⭐ My points</span></article>
+        <article><strong id="todo-count">0</strong><span>📝 To do</span></article>
+        <article><strong id="done-count">0</strong><span>🎉 Completed</span></article>
+      </div>
+      <div id="dad-tools" class="panel hidden">
+        <h2>Dad's control room 🛠️</h2>
+        <div class="admin-grid">
+          <form id="member-form" class="mini-form">
+            <h3>Add family member</h3>
+            <input name="name" placeholder="Name" required>
+            <input name="username" placeholder="Login username" required>
+            <input name="password" type="password" placeholder="Temporary password (12+ chars)" minlength="12" required>
+            <button class="secondary">Add member</button>
+            <p id="member-message" role="status" style="font-weight:800"></p>
+          </form>
+          <form id="chore-form" class="mini-form">
+            <h3>Add a chore</h3>
+            <input name="title" placeholder="e.g. Empty dishwasher" required>
+            <input name="description" placeholder="Optional note">
+            <select name="assignedTo" id="assignee" required><option value="">Choose family member</option></select>
+            <div class="inline-fields"><input name="points" type="number" min="0" max="100" value="5" aria-label="Points"><input name="dueDate" type="date" aria-label="Due date"></div>
+            <button class="secondary">Add chore</button>
+          </form>
+        </div>
+        <div class="mini-form photo-form">
+          <h3>Add or change a profile photo</h3>
+          <select id="photo-member"><option value="">Choose family member</option></select>
+          <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp">
+          <button id="upload-photo" class="secondary" type="button">Upload photo</button>
+          <p id="admin-message" class="hint" aria-live="polite"></p>
+        </div>
+        <h3>Family members</h3><div id="members-list" class="member-list"></div>
+      </div>
+      <div id="sos-dad" class="panel hidden">
+        <h2>SOS alerts 🆘</h2>
+        <button id="sos-enable" type="button" class="secondary">Turn on alerts on this phone</button>
+        <button id="sos-test" type="button" class="secondary">Send test alert</button>
+        <p id="sos-dad-message" class="hint" aria-live="polite"></p>
+        <form id="sos-settings" class="mini-form">
+          <label>Dad's mobile number<input name="dadPhone" type="tel" placeholder="Shown to children as Call Dad"></label>
+          <label>Emergency number<input name="emergencyNumber" type="tel" value="999"></label>
+          <button class="secondary">Save numbers</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="section-heading"><div><p class="eyebrow">THE GAME PLAN</p><h2 id="chores-heading">My chores</h2></div><span class="pill">⭐ Every job counts</span></div>
+        <div id="chores-list" class="chores-list"></div>
+      </div>
+      <div id="leaderboard-panel" class="panel">
+        <p class="eyebrow">A LITTLE FRIENDLY COMPETITION</p><h2>Family stars ⭐</h2><div id="leaderboard"></div>
+      </div>
+      <div id="sos-child" class="panel sos-card hidden">
+        <h2>Emergency</h2>
+        <button id="sos-button" type="button">SOS</button>
+        <p class="hint">Press and hold for help</p>
+        <p id="sos-status" aria-live="assertive"></p>
+        <button id="sos-retry" type="button" class="hidden">Try sending again</button>
+        <div id="sos-backup"></div>
+        <button id="sos-check" type="button" class="quiet">Check my location works</button>
+      </div>
+      <footer>TURNER HQ · Version 0.1.0 · Small jobs. Big teamwork. 💛</footer>
+    </section>
+  </main>
+  <div id="sos-confirm" class="sos-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="sos-question">
+    <div>
+      <h2 id="sos-question">Did you mean to send SOS?</h2>
+      <p>Dad will be told you need help, with your location.</p>
+      <button id="sos-yes" type="button">Yes, send SOS</button>
+      <button id="sos-no" type="button" class="quiet">No, cancel</button>
+    </div>
+  </div>
+  <script src="app.js"></script>
+  <script src="sos.js"></script>
+</body>
+</html>
