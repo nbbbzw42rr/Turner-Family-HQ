@@ -45,9 +45,9 @@
     try {
       const result = await call("alerts", { id, location: sentLocation });
       backupLinks();
-      if (result.notified) status("SOS sent to Dad's phone. Waiting for him to see it.");
+      if (result.notified) status("SOS sent to Mum and Dad. Waiting for a reply.");
       else {
-        status("Dad's phone was NOT notified. Call him now.", true);
+        status("No parent was notified. Call them now.", true);
         $("#sos-retry").classList.remove("hidden");
       }
       if (!sentLocation) locating.then(l => {
@@ -58,7 +58,7 @@
       clearInterval(poll);
       poll = setInterval(async () => {
         try {
-          if ((await call("alerts/" + id)).seen) { status("Dad has seen your SOS."); clearInterval(poll); }
+          if ((await call("alerts/" + id)).seen) { status("A parent has seen your SOS."); clearInterval(poll); }
         } catch {}
       }, 5000);
     } catch {
