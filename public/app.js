@@ -92,7 +92,10 @@ function renderChores() {
   });
 }
 function renderMembers() {
-  $("#members-list").innerHTML = members.map(m=>`<div class="person"><div class="avatar">${avatar(m)}</div><div class="person-info"><strong>${escapeHtml(m.display_name)}</strong><small>${m.role==="dad"?"Dad / Admin":"Family member"} · ⭐ ${m.points} points · ${m.active?"Active":"Inactive"}</small></div>${me.role==="dad" && m.role==="member" ? `<button class="quiet" data-edit-member="${m.id}">Edit</button><button class="quiet" data-toggle-member="${m.id}" data-active="${m.active?0:1}">${m.active?"Pause":"Activate"}</button><button class="quiet" data-remove-member="${m.id}">Remove</button>`:""}</div>`).join("");
+  $("#members-list").innerHTML = members.map(m=>`<div class="person"><div class="avatar">${avatar(m)}</div><div class="person-info"><strong>${escapeHtml(m.display_name)}</strong><small>${m.co?"Mum / Admin":m.role==="dad"?"Dad / Admin":"Family member"} · ⭐ ${m.points} points · ${m.active?"Active":"Inactive"}</small></div>${me.role==="dad" && m.role==="member" ? `<button class="quiet" data-edit-member="${m.id}">Edit</button><button class="quiet" data-toggle-member="${m.id}" data-active="${m.active?0:1}">${m.active?"Pause":"Activate"}</button><button class="quiet" data-remove-member="${m.id}">Remove</button>`:""}</div>`).join("");
+  const mainDad=!members.find(x=>x.id===me.id)?.co;
+  $("#member-admin").classList.toggle("hidden",!mainDad);
+  if(mainDad) members.forEach((m,i)=>{ if(m.co) $("#members-list").children[i].insertAdjacentHTML("beforeend",`<button class="quiet" data-remove-member="${m.id}">Remove</button>`); });
   $("#members-list").querySelectorAll("[data-edit-member]").forEach(b=>b.onclick=async()=>{
     const m=members.find(x=>x.id===b.dataset.editMember);
     const name=prompt("Family member's name:",m.display_name);
@@ -129,7 +132,7 @@ $("#member-form").onsubmit=async e=>{
   e.preventDefault();const form=e.currentTarget,f=new FormData(form);
   const button=form.querySelector("button"),message=$("#member-message");
   button.disabled=true;message.textContent="Adding…";
-  try{await request("/api/members",{method:"POST",body:JSON.stringify({name:f.get("name"),username:f.get("username"),password:f.get("password")})});form.reset();await refresh();message.textContent="Family member added.";}
+  try{await request("/api/members",{method:"POST",body:JSON.stringify({name:f.get("name"),username:f.get("username"),password:f.get("password"),admin:f.has("admin")})});form.reset();await refresh();message.textContent="Family member added.";}
   catch(err){message.textContent=err.message;}
   finally{button.disabled=false;}
 };
