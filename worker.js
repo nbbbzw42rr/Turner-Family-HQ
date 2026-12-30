@@ -310,6 +310,11 @@ export default {
       }
 
       // List family members
+      // Mum is a second "dad" role account, listed in co_admins. Only the first Dad manages her.
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS co_admins (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE)").run();
+      const isCoAdmin = async uidToCheck =>
+        !!(await env.DB.prepare("SELECT 1 FROM co_admins WHERE user_id = ?").bind(uidToCheck).first());
+
       if (path === "/api/members" && request.method === "GET") {
         const rows = await env.DB.prepare(`
           SELECT
@@ -319,7 +324,8 @@ export default {
             role,
             photo_key,
             points,
-            active
+            active,
+            EXISTS(SELECT 1 FROM co_admins a WHERE a.user_id = users.id) AS co
           FROM users
           WHERE household_id = ?
           ORDER BY role, display_name
@@ -351,6 +357,10 @@ export default {
           }, 400);
         }
 
+        if (b.admin && await isCoAdmin(user.id)) {
+          return json({ error: "Only Dad can create a Mum account" }, 403);
+        }
+
         const id = uid();
         const salt = uid();
         const hash = await passwordHash(b.password, salt);
@@ -359,16 +369,18 @@ export default {
           await env.DB.prepare(`
             INSERT INTO users
               (id, household_id, display_name, username, password_hash, role)
-            VALUES (?, ?, ?, ?, ?, 'member')
+            VALUES (?, ?, ?, ?, ?, ?)
           `)
             .bind(
               id,
               user.household_id,
               b.name.trim(),
               b.username.trim().toLowerCase(),
-              hash
+              hash,
+              b.admin ? "dad" : "member"
             )
             .run();
+          if (b.admin) await env.DB.prepare("INSERT INTO co_admins (user_id) VALUES (?)").bind(id).run();
         } catch {
           return json({
             error: "That username may already be in use"
@@ -386,13 +398,17 @@ export default {
 
         const id = path.split("/").pop();
         const target = await env.DB.prepare(
-          "SELECT photo_key FROM users WHERE id = ? AND household_id = ? AND role = 'member'"
+          "SELECT photo_key, role FROM users WHERE id = ? AND household_id = ? AND (role = 'member' OR id IN (SELECT user_id FROM co_admins))"
         )
           .bind(id, user.household_id)
           .first();
 
         if (!target) {
           return json({ error: "Family member not found" }, 404);
+        }
+
+        if (target.role === "dad" && await isCoAdmin(user.id)) {
+          return json({ error: "Only Dad can remove a Mum account" }, 403);
         }
 
         // Their chores stay, as unassigned. Their logins and SOS history are deleted.
