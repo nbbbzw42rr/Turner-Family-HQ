@@ -10,6 +10,16 @@ async function api(route, data) {
   if (!r.ok) throw Error((await r.json()).error);
   return route.startsWith("photo") ? r.blob() : r.json();
 }
+const face = x => x.avatar ? `<img class="face" data-face="${esc(x.avatar)}" alt="">` : "🙂 ";
+let posts = [];
+function showFaces() {
+  document.querySelectorAll("[data-face]").forEach(async img => {
+    const key = img.dataset.face;
+    pics[key] ||= fetch("/api/photos/" + encodeURIComponent(key), { headers: { Authorization: "Bearer " + token } })
+      .then(r => r.blob()).then(b => URL.createObjectURL(b));
+    img.src = await pics[key];
+  });
+}
 const picture = i => i.image_key ? `<img class="pic" data-pic="${i.id}" alt="Shared photo">` : "";
 function showPics() {
   document.querySelectorAll("[data-pic]").forEach(async img => {
@@ -25,18 +35,21 @@ async function draw(force) {
   $("#compose").classList.toggle("hidden", tab === "chats" && !chat);
   $("#start").classList.toggle("hidden", tab === "feed" || !!chat);
   if (tab === "feed") {
-    $("#list").innerHTML = data.posts.map(p => `<div class="panel"><strong>${esc(p.name)}</strong><p>${esc(p.text)}</p>${picture(p)}
+    posts = data.posts;
+    $("#list").innerHTML = data.posts.map(p => `<div class="panel">${face(p)}<strong>${esc(p.name)}</strong><p>${esc(p.text)}</p>${picture(p)}
       <div class="row">${["👍", "❤️", "😂"].map(e => `<button class="${p.reactions.some(r => r.emoji === e && r.user_id === data.me) ? "on" : "quiet"}" data-react="${e}" data-id="${p.id}">${e} ${p.reactions.filter(r => r.emoji === e).length}</button>`).join("")}
       ${data.dad || p.user_id === data.me ? `<button class="quiet" data-delete="${p.id}">Delete</button>` : ""}</div>
-      ${p.comments.map(c => `<p><strong>${esc(c.name)}:</strong> ${esc(c.text)}</p>`).join("")}
+      ${p.reactions.length ? `<button class="quiet" data-who="${p.id}">Reactions (${p.reactions.length})</button>` : ""}
+      ${p.comments.map(c => `<p>${face(c)}<strong>${esc(c.name)}:</strong> ${esc(c.text)}</p>`).join("")}
       <form data-comment="${p.id}" class="row"><input placeholder="Comment…" required><button class="quiet">Post</button></form></div>`).join("");
   } else if (chat) {
-    $("#list").innerHTML = `<button class="quiet" data-back>← All chats</button>` + data.messages.slice().reverse().map(m => `<div class="panel"><strong>${m.user_id === data.me ? "You" : esc(m.name)}</strong><p>${esc(m.text)}</p>${picture(m)}</div>`).join("");
+    $("#list").innerHTML = `<button class="quiet" data-back>← All chats</button>` + data.messages.slice().reverse().map(m => `<div class="panel">${face(m)}<strong>${m.user_id === data.me ? "You" : esc(m.name)}</strong><p>${esc(m.text)}</p>${picture(m)}</div>`).join("");
   } else {
     $("#start").innerHTML = `<h2>New chat</h2>${data.people.map(p => `<label><input type="checkbox" value="${p.id}" style="width:auto"> ${esc(p.name)}</label>`).join("")}<input id="name" placeholder="Group name (optional)"><button class="secondary" data-new>Start chat</button>`;
     $("#list").innerHTML = data.chats.map(c => `<button class="quiet panel" style="width:100%" data-open="${c.id}">${esc(c.name || c.others || "Chat")}</button>`).join("");
   }
   showPics();
+  showFaces();
 }
 const refresh = () => draw(true).catch(e => $("#note").textContent = e.message);
 for (const t of ["feed", "chats"]) $("#tab-" + t).onclick = () => {
@@ -48,6 +61,12 @@ for (const t of ["feed", "chats"]) $("#tab-" + t).onclick = () => {
 document.body.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
+  if (d.who) {
+    $("#who-list").innerHTML = posts.find(p => p.id === d.who).reactions.map(r => `<p>${face(r)}<strong>${esc(r.name)}</strong> ${r.emoji}</p>`).join("");
+    $("#who").classList.remove("hidden");
+    return showFaces();
+  }
+  if ("close" in d) return $("#who").classList.add("hidden");
   if (d.react) await api("react", { postId: d.id, emoji: d.react });
   else if (d.delete) { if (!confirm("Delete this post?")) return; await api("delete", { postId: d.delete }); }
   else if (d.open) chat = d.open;
