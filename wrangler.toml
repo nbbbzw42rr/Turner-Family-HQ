@@ -1,5 +1,4 @@
-
-name = "family-hq"
+name = "turner-family-hq"
 main = "worker.js"
 compatibility_date = "2026-12-29"
 
@@ -10,9 +9,9 @@ run_worker_first = true
 
 [[d1_databases]]
 binding = "DB"
-database_name = "family-hq-db"
-database_id = "0fd3370d-b2b8-47a3-a503-61f5521704ab"
+database_name = "turner-hq-db"
+database_id = "cadbb6d7-abf5-4d98-ae34-2fe1761210ff"
 
 [[r2_buckets]]
 binding = "PHOTOS"
-bucket_name = "family-hq-photos"
+bucket_name = "turner-hq-photos"
