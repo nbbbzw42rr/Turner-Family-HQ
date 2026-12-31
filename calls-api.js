@@ -19,7 +19,13 @@ export function withCalls(app, digest) {
     const route = url.pathname.slice(10), now = Date.now();
     const bad = m => Response.json({ error: m }, { status: 400 });
 
-    if (route === "people") return Response.json({ people: await all("SELECT id, display_name AS name FROM users WHERE household_id = ? AND active = 1 AND id != ?", me.household_id, me.id) });
+    if (route === "people") {
+      // Custom groups are the named group chats in Family Hub.
+      const groups = await all(`SELECT c.name, group_concat(m.user_id) AS ids FROM hub_chats c JOIN hub_members m ON m.chat_id = c.id JOIN users u ON u.id = m.user_id
+        WHERE c.name != '' AND u.active = 1 AND c.id IN (SELECT chat_id FROM hub_members WHERE user_id = ?) GROUP BY c.id`, me.id).catch(() => []);
+      return Response.json({ groups: groups.map(g => ({ name: g.name, ids: g.ids.split(",").filter(i => i !== me.id) })),
+        people: await all("SELECT id, display_name AS name FROM users WHERE household_id = ? AND active = 1 AND id != ?", me.household_id, me.id) });
+    }
 
     if (route === "ice") {
       let iceServers = [{ urls: "stun:stun.cloudflare.com:3478" }];
@@ -36,7 +42,8 @@ export function withCalls(app, digest) {
       for (const id of new Set(Array.isArray(b.members) ? b.members : [])) {
         if (id !== me.id && await q("SELECT 1 FROM users WHERE id = ? AND household_id = ? AND active = 1", id, me.household_id).first()) ids.push(id);
       }
-      if (!ids.length || ids.length > 3) return bad("Pick 1 to 3 people");
+      if (!ids.length) return bad("Pick someone to call");
+      if (ids.length > (b.video ? 3 : 7)) return bad("Video calls hold 4 people, audio calls 8");
       const room = crypto.randomUUID();
       await env.DB.batch([q("INSERT INTO call_rooms VALUES (?, ?, ?, ?, ?)", room, me.household_id, b.video ? 1 : 0, me.id, now),
         q("INSERT INTO call_people VALUES (?, ?, 'in', ?)", room, me.id, now),
@@ -45,7 +52,13 @@ export function withCalls(app, digest) {
         const vapid = await q("SELECT public_key AS publicKey, private_key AS privateKey FROM app_keys WHERE id = 1").first();
         if (!vapid) return;
         const subs = await all(`SELECT * FROM notify_subs WHERE calls = 1 AND user_id IN (${ids.map(() => "?").join()})`, ...ids);
-        await Promise.all(subs.map(s => sendPush(s, { title: `📞 ${me.display_name} is calling`, body: "Tap to answer.", tag: room, url: "call.html?room=" + room }, vapid, url.origin)));
+        // Buzz again every 7 seconds until they answer or the caller hangs up.
+        for (let n = 0; n < 4; n++) {
+          if (n) await new Promise(done => setTimeout(done, 7000));
+          if (!await q("SELECT 1 FROM call_people WHERE room_id = ? AND user_id = ? AND state = 'in'", room, me.id).first()) return;
+          const waiting = (await all("SELECT user_id FROM call_people WHERE room_id = ? AND state = 'invited'", room)).map(r => r.user_id);
+          await Promise.all(subs.filter(s => waiting.includes(s.user_id)).map(s => sendPush(s, { title: `📞 ${me.display_name} is calling`, body: "Tap to answer.", tag: room, url: "call.html?room=" + room }, vapid, url.origin))).catch(() => {});
+        }
       };
       const job = ring().catch(() => {});
       if (ctx?.waitUntil) ctx.waitUntil(job); else await job;
