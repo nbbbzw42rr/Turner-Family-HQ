@@ -19,7 +19,7 @@
     </div>
     <h3>🔔 Notifications</h3>
     <div id="n-box"><button type="button" id="n-on">Turn on for this phone</button>
-      <p><label><input type="checkbox" id="n-messages"> Messages</label><br><label><input type="checkbox" id="n-posts"> Posts, comments and reactions</label><br><label><input type="checkbox" id="n-chores"> Chores</label></p>
+      <p><label><input type="checkbox" id="n-messages"> Messages</label><br><label><input type="checkbox" id="n-posts"> Posts, comments and reactions</label><br><label><input type="checkbox" id="n-chores"> Chores</label><br><label><input type="checkbox" id="n-calls"> Calls</label></p>
       <button type="button" id="n-off">Turn all off</button></div>
     <p id="n-msg" role="status"></p>
     <p><small>Emergency SOS alerts are separate and are not changed here.</small></p>
@@ -27,7 +27,7 @@
   </div></div>`);
   const $$ = id => document.getElementById(id);
   // ---- Notifications ----
-  const kinds = ["messages", "posts", "chores"];
+  const kinds = ["messages", "posts", "chores", "calls"];
   const auth = () => sessionStorage.getItem("hq-token") || localStorage.getItem("hq-token");
   const call = async (route, data) => {
     const r = await fetch("/api/notify/" + route, { method: "POST", headers: { Authorization: "Bearer " + auth() }, body: JSON.stringify(data || {}) });
@@ -63,7 +63,7 @@
     const { publicKey } = await call("key");
     const key = Uint8Array.from(atob(publicKey.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
     if (!await reg.pushManager.getSubscription()) await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-    tick({ messages: 1, posts: 1, chores: 1 });
+    tick({ messages: 1, posts: 1, chores: 1, calls: 1 });
     await save();
   });
   $$("n-off").onclick = safely(async () => { tick({}); await save(); });
