@@ -1,3 +1,4 @@
+import { withNotifications } from "./notify.js";
 import { handleHub } from "./hub-api.js";
 import { handleSos } from "./sos-api.js";
 
@@ -107,7 +108,7 @@ async function requireDad(request, env) {
   return user?.role === "dad" ? user : null;
 }
 
-export default {
+const app = {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: corsHeaders });
@@ -943,3 +944,5 @@ export default {
     }
   }
 };
+
+export default withNotifications(app, digest);
