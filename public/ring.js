@@ -4,7 +4,7 @@
   const token = () => sessionStorage.getItem("hq-token") || localStorage.getItem("hq-token");
   document.addEventListener("pointerdown", () => { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); });
   document.body.insertAdjacentHTML("beforeend", `<div id="ring" class="sos-overlay hidden" role="alertdialog"><div><h2 id="ring-who"></h2><button id="ring-yes" class="primary">Answer</button><button id="ring-no" class="quiet">Decline</button></div></div>
-  <a href="call.html" id="call-link" class="sos-link" style="display:block;width:max-content;margin:12px auto">📞 Call family</a>`);
+  <a href="call.html" id="call-link" class="sos-link" style="display:block;width:max-content;margin:12px auto">📞 Calls</a>`);
   const el = id => document.getElementById(id);
   const post = (route, data) => fetch("/api/call/" + route, { method: "POST", headers: { Authorization: "Bearer " + token() }, body: JSON.stringify(data || {}) }).then(r => r.ok ? r.json() : {});
   const stop = () => { clearInterval(beep); beep = null; el("ring").classList.add("hidden"); };

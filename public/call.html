@@ -1,10 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Call</title><link rel="stylesheet" href="styles.css">
-<style>#videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#videos div{background:#10263a;color:#fff;border-radius:14px;overflow:hidden;text-align:center;min-height:120px}video{width:100%;display:block}#bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#bar button{flex:1;padding:16px}#hang{background:#b42318;color:#fff}</style></head>
+<style>#videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#videos div{background:#10263a;color:#fff;border-radius:14px;overflow:hidden;text-align:center;min-height:120px}video{width:100%;display:block}#bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#bar button{flex:1;padding:16px}#hang{background:#b42318;color:#fff}.row{display:flex;align-items:center;gap:8px;margin:8px 0}.row strong{flex:1}.row button{padding:12px 16px;font-size:20px}.who{display:flex;align-items:center;gap:8px;margin:8px 0}.who strong{flex:1}.who button{padding:12px 14px}</style></head>
 <body><main class="shell">
 <header class="topbar"><strong>📞 Calls</strong><a href="./">Back</a></header>
 <p id="status" role="status"></p>
-<div id="pick" class="panel hidden"><h2>Who do you want to call?</h2><p>Pick up to 3.</p><div id="people"></div><button id="audio" class="secondary">🎤 Audio call</button> <button id="video" class="secondary">🎥 Video call</button></div>
+<div id="pick" class="hidden">
+<div id="quick" class="panel"></div>
+<div class="panel"><h2>New group</h2><input id="gname" placeholder="Group name" maxlength="40"><div id="people"></div><button id="save" class="secondary">Save group</button></div>
+</div>
 <button id="join" class="primary hidden">✅ Join call</button>
 <div id="videos"></div>
 <div id="bar" class="hidden"><button id="mute" class="quiet">Mute</button><button id="cam" class="quiet">Camera off</button><button id="hang">Hang up</button></div>

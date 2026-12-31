@@ -76,14 +76,30 @@ async function tick() {
   } catch (e) { say(e.message); }
   if (room) timer = setTimeout(tick, 2000);
 }
-async function start(video) {
-  const members = [...document.querySelectorAll("#people input:checked")].map(x => x.value);
-  if (!members.length || members.length > 3) return say("Pick 1 to 3 people.");
+async function start(members, video) {
+  if (members.length > (video ? 3 : 7)) return say("Video calls hold 4 people and audio calls 8. Make a smaller group.");
   try { await media(video); room = (await api("start", { members, video })).room; tick(); }
-  catch (e) { stream?.getTracks().forEach(t => t.stop()); say("Couldn't start the call: " + e.message); }
+  catch (e) { stream?.getTracks().forEach(t => t.stop()); show("#bar", false); $("#videos").innerHTML = ""; show("#pick"); say("Couldn't start the call: " + e.message); }
 }
-$("#audio").onclick = () => start(false);
-$("#video").onclick = () => start(true);
+let targets = [];
+async function list() {
+  const d = await api("people");
+  targets = [...d.people.map(p => ({ name: p.name, ids: [p.id] })),
+    ...(d.people.length > 1 ? [{ name: "👨‍👩‍👧‍👦 Whole family", ids: d.people.map(p => p.id) }] : []),
+    ...d.groups.map(g => ({ name: "👥 " + g.name, ids: g.ids }))];
+  $("#quick").innerHTML = "<h2>Tap to call</h2>" + targets.map((t, i) => `<div class="row"><strong>${esc(t.name)}</strong><button class="secondary" data-i="${i}" aria-label="Audio call">🎤</button><button class="secondary" data-i="${i}" data-v="1" aria-label="Video call">🎥</button></div>`).join("");
+  $("#people").innerHTML = d.people.map(p => `<label><input type="checkbox" value="${p.id}" style="width:auto"> ${esc(p.name)}</label>`).join("");
+}
+$("#quick").onclick = e => { const b = e.target.closest("button"); if (b) start(targets[b.dataset.i].ids, !!b.dataset.v); };
+$("#save").onclick = async () => {
+  const members = [...document.querySelectorAll("#people input:checked")].map(x => x.value), name = $("#gname").value.trim();
+  if (members.length < 2 || !name) return say("Tick at least 2 people and give the group a name.");
+  try {
+    const r = await fetch("/api/hub/chat", { method: "POST", headers: { Authorization: "Bearer " + token }, body: JSON.stringify({ members, name }) });
+    if (!r.ok) throw Error("Couldn't save the group");
+    $("#gname").value = ""; await list(); say("Group saved.");
+  } catch (err) { say(err.message); }
+};
 $("#join").onclick = async () => {
   try { const d = await api("poll", { room }); await media(d.video); tick(); }
   catch (e) { say("Couldn't join: " + e.message); }
@@ -93,4 +109,4 @@ $("#cam").onclick = e => { const t = stream.getVideoTracks()[0]; t.enabled = !t.
 $("#hang").onclick = () => hang("Call ended.");
 window.addEventListener("pagehide", () => { if (room && stream) fetch("/api/call/leave", { method: "POST", keepalive: true, headers: { Authorization: "Bearer " + token }, body: JSON.stringify({ room }) }); });
 if (room) show("#join");
-else { show("#pick"); api("people").then(d => $("#people").innerHTML = d.people.map(p => `<label><input type="checkbox" value="${p.id}" style="width:auto"> ${esc(p.name)}</label>`).join("")).catch(e => say(e.message)); }
+else { show("#pick"); list().catch(e => say(e.message)); }
