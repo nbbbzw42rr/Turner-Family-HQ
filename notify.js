@@ -21,6 +21,7 @@ export function withNotifications(app, digest) {
           env.DB.prepare("CREATE TABLE IF NOT EXISTS notify_subs (endpoint TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, messages INTEGER NOT NULL, posts INTEGER NOT NULL, chores INTEGER NOT NULL)"),
           env.DB.prepare("CREATE TABLE IF NOT EXISTS app_keys (id INTEGER PRIMARY KEY CHECK(id = 1), public_key TEXT NOT NULL, private_key TEXT NOT NULL)")
         ]);
+        await env.DB.prepare("ALTER TABLE notify_subs ADD COLUMN calls INTEGER NOT NULL DEFAULT 1").run().catch(() => {});
         if (mine) return await settings(env, user, path, b);
         const job = send(env, user, path, b, new URL(request.url).origin).catch(() => {});
         if (ctx?.waitUntil) ctx.waitUntil(job); else await job;
@@ -47,13 +48,13 @@ async function settings(env, user, path, b) {
   if (path === "/api/notify/key") return Response.json({ publicKey: (await keys(env)).publicKey });
   const endpoint = String(b.endpoint || "");
   if (path === "/api/notify/get") {
-    return Response.json(await q("SELECT messages, posts, chores FROM notify_subs WHERE endpoint = ? AND user_id = ?", endpoint, user.id).first() || {});
+    return Response.json(await q("SELECT messages, posts, chores, calls FROM notify_subs WHERE endpoint = ? AND user_id = ?", endpoint, user.id).first() || {});
   }
   if (path === "/api/notify/set") {
-    if (!b.messages && !b.posts && !b.chores) await q("DELETE FROM notify_subs WHERE endpoint = ?", endpoint).run();
+    if (!b.messages && !b.posts && !b.chores && !b.calls) await q("DELETE FROM notify_subs WHERE endpoint = ?", endpoint).run();
     else {
       if (!endpoint.startsWith("https://") || !b.keys?.p256dh || !b.keys?.auth) return Response.json({ error: "Turn notifications on again" }, { status: 400 });
-      await q("INSERT OR REPLACE INTO notify_subs VALUES (?, ?, ?, ?, ?, ?, ?)", endpoint, user.id, b.keys.p256dh, b.keys.auth, b.messages ? 1 : 0, b.posts ? 1 : 0, b.chores ? 1 : 0).run();
+      await q("INSERT OR REPLACE INTO notify_subs (endpoint, user_id, p256dh, auth, messages, posts, chores, calls) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", endpoint, user.id, b.keys.p256dh, b.keys.auth, b.messages ? 1 : 0, b.posts ? 1 : 0, b.chores ? 1 : 0, b.calls ? 1 : 0).run();
     }
     return Response.json({ ok: true });
   }

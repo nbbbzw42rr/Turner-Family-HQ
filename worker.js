@@ -1,3 +1,4 @@
+import { withCalls } from "./calls-api.js";
 import { withNotifications } from "./notify.js";
 import { handleHub } from "./hub-api.js";
 import { handleSos } from "./sos-api.js";
@@ -945,4 +946,4 @@ const app = {
   }
 };
 
-export default withNotifications(app, digest);
+export default withCalls(withNotifications(app, digest), digest);
